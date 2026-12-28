@@ -74,7 +74,7 @@ public:
 protected:
 	// void Ticker1(uint32_t ticker) override;
 
-	bool stand_down, stats_printed;
+	bool stand_down{false}, stats_printed{false};
 
 	// Custom metrics
 	OvmsMetricFloat* m_v_cell_balance;

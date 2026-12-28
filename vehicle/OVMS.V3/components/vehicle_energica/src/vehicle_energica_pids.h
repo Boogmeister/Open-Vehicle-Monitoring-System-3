@@ -165,7 +165,7 @@ public: // Conversion from big-endian
 	uint8_t soh()           const { return _soh; }
 	uint8_t temp_cell_max() const { return _temp_cell_max; }
 	float   pack_voltage()  const { return ::ntohs(_pack_voltage) * 0.1f; }
-	float   pack_current()  const { return -0.1f * ((int16_t)::ntohs(_pack_current)); } // Current is battery-centric (<0 when going out of the battery)
+	float   pack_current()  const { return -0.1f * ((int16_t)::ntohs(_pack_current)); } // OVMS convention: >0 when discharging, <0 when charging
 	float   power_W()       const { return pack_voltage() * pack_current(); }
 };
 #pragma pack(pop)
@@ -292,15 +292,18 @@ public:
 	int     year   () const { return _year + 2000; }
 
 	uint8_t n_satellites() const { return _nsat; }
+	// Seconds since 1970-01-01 UTC. Not using mktime(): it applies the local timezone and
+	// expects a 0-based month. Days from civil date: http://howardhinnant.github.io/date_algorithms.html
 	int64_t time_utc() const {
-		std::tm tm{};
-		tm.tm_sec  = _sec;
-		tm.tm_min  = _min;
-		tm.tm_hour = _hours;
-		tm.tm_mday = _day;
-		tm.tm_mon  = _month;
-		tm.tm_year = _year + 100;
-		return static_cast<int64_t>(std::mktime(&tm)); // GPS time is already in UTC // TODO: is it since epoch?
+		int y = year();
+		const unsigned m = _month, d = _day;
+		y -= (m <= 2);
+		const int era = (y >= 0 ? y : y - 399) / 400;
+		const unsigned yoe = static_cast<unsigned>(y - era * 400);
+		const unsigned doy = (153 * (m > 2 ? m - 3 : m + 9) + 2) / 5 + d - 1;
+		const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+		const int64_t days = static_cast<int64_t>(era) * 146097 + static_cast<int64_t>(doe) - 719468;
+		return days * 86400 + _hours * 3600 + _min * 60 + _sec;
 	}
 };
 #pragma pack(pop)

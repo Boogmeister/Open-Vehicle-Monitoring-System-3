@@ -505,6 +505,11 @@ Open Vehicle Monitor System v3 - Change log
     progress bar (driven from the flash command's output for the http/SD methods), a consistent
     success/failure state, and highlights the "Reboot now" action when a flash completes. The
     primary action in each method is styled accordingly.
+- Energica: fixed metric units and signs:
+    v.b.power is now reported in kW (was W, 1000x too high, also breaking v.b.consumption),
+    v.c.power is now positive while charging, v.c.current and v.c.power are reset to 0 when
+    charging stops, v.e.footbrake reports 100% (was 1%) when the rear brake is applied, and the
+    bike GPS time (v.p.gpstime) is now correct UTC (was one month ahead and shifted by the timezone).
 
 2026-07-18 MB   3.3.006  OTA release
 - smart EQ:

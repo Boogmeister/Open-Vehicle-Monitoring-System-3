@@ -134,7 +134,7 @@ void OvmsVehicleEnergica::IncomingFrameCan1(CAN_frame_t* p_frame)
 			stand_down = val->stand_down();
 
 			*StandardMetrics.ms_v_env_on         = val->go();
-			*StandardMetrics.ms_v_env_footbrake  = (val->rear_brake() ? 1.0f : 0.0f);
+			*StandardMetrics.ms_v_env_footbrake  = (val->rear_brake() ? 100.0f : 0.0f); // Metric is in %
 			*StandardMetrics.ms_v_env_handbrake  = val->front_brake();
 			*StandardMetrics.ms_v_env_headlights = (val->light_state() == beam_state::high);
 			if (stand_down) *StandardMetrics.ms_v_env_gear = 0; // Bike on stand => parked
@@ -152,6 +152,8 @@ void OvmsVehicleEnergica::IncomingFrameCan1(CAN_frame_t* p_frame)
 				if (charge_session) {
 					charge_session.stop();
 					StandardMetrics.ms_v_charge_state->SetValue("stopped");
+					*StandardMetrics.ms_v_charge_current = 0.0f; // Clear momentary values, keep duration & kWh
+					*StandardMetrics.ms_v_charge_power   = 0.0f;
 					ESP_LOGI(TAG, "Charge stopped");
 				}
 			}
@@ -202,7 +204,7 @@ void OvmsVehicleEnergica::IncomingFrameCan1(CAN_frame_t* p_frame)
 			*StandardMetrics.ms_v_bat_soh     = val->soh();
 			*StandardMetrics.ms_v_bat_voltage = volts;
 			*StandardMetrics.ms_v_bat_current = amps;
-			*StandardMetrics.ms_v_bat_power   = val->power_W();
+			StandardMetrics.ms_v_bat_power->SetValue(val->power_W(), Watts); // Metric is in kW
 			*StandardMetrics.ms_v_bat_temp    = val->temp_cell_max(); // Battery temperature is cell max
 
 			*StandardMetrics.ms_v_bat_pack_tmin = val->temp_cell_min();
@@ -213,7 +215,7 @@ void OvmsVehicleEnergica::IncomingFrameCan1(CAN_frame_t* p_frame)
 				timestamp duration = charge_session.duration_ms() / 1000;
 				*StandardMetrics.ms_v_charge_current = -amps; // Make charge current > 0
 				*StandardMetrics.ms_v_charge_voltage = volts;
-				*StandardMetrics.ms_v_charge_power   = pwr / 1000; // kW
+				*StandardMetrics.ms_v_charge_power   = -pwr / 1000; // kW, make it >0
 				*StandardMetrics.ms_v_charge_time    = duration;
 				*StandardMetrics.ms_v_charge_kwh     = kwh;
 				ESP_LOGI(TAG, "Charge duration %llu seconds, %.3f kWh", duration, kwh);
