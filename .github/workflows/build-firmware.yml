@@ -25,6 +25,11 @@ jobs:
           export PATH=$HOME/esp/xtensa-esp32-elf/bin:$PATH IDF_PATH=$HOME/esp/esp-idf
           cp vehicle/OVMS.V3/support/sdkconfig.default.hw31 vehicle/OVMS.V3/sdkconfig
           make -C vehicle/OVMS.V3 -j4
+      - name: Image sizes
+        run: |
+          ls -l vehicle/OVMS.V3/build/*.bin vehicle/OVMS.V3/build/ovms3.elf
+          sha256sum vehicle/OVMS.V3/build/ovms3.bin
+          strings vehicle/OVMS.V3/build/ovms3.bin | grep -m2 -E '^3\.3\.' || true
       - uses: actions/upload-artifact@v4
         with:
           name: ovms3-firmware
