@@ -1,0 +1,33 @@
+name: Build OVMS firmware (hw3.1)
+on:
+  push:
+    branches: [energica-metric-fixes-build]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+      - name: Install toolchain and ESP-IDF (as .travis.yml)
+        run: |
+          sudo apt-get update && sudo apt-get install -y gperf dos2unix flex bison
+          mkdir -p $HOME/esp
+          curl -sSfL https://dl.espressif.com/dl/xtensa-esp32-elf-linux64-1.22.0-97-gc752ad5-5.2.0.tar.gz | tar -xzC $HOME/esp/
+          git clone --recurse-submodules --depth 1 https://github.com/openvehicles/esp-idf.git $HOME/esp/esp-idf
+          python -m pip install -r $HOME/esp/esp-idf/requirements.txt
+      - name: Build
+        run: |
+          export PATH=$HOME/esp/xtensa-esp32-elf/bin:$PATH IDF_PATH=$HOME/esp/esp-idf
+          cp vehicle/OVMS.V3/support/sdkconfig.default.hw31 vehicle/OVMS.V3/sdkconfig
+          make -C vehicle/OVMS.V3 -j4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ovms3-firmware
+          path: |
+            vehicle/OVMS.V3/build/ovms3.bin
+            vehicle/OVMS.V3/build/ovms3.elf
